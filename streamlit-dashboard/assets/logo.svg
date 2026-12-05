@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="KarirKu">
+  <rect width="40" height="40" rx="10" fill="#FFFCF8"/>
+  <path d="M13 10v20" stroke="#9B3B54" stroke-width="4" stroke-linecap="round"/>
+  <path d="M17 20 28 10" stroke="#D99A4E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M19 22l9 8" stroke="#9B3B54" stroke-width="4" stroke-linecap="round"/>
+</svg>
