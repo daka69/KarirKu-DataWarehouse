@@ -1155,13 +1155,13 @@ def filter_options():
     return opts
 
 
-def reset_filter_state(keys, opts):
-    """Kembalikan filter ke kosong, yang berarti semua nilai aktif."""
+def reset_filter_state(page, keys):
+    """Kembalikan filter halaman ini ke kosong, yang berarti semua nilai aktif."""
     for key in keys:
-        st.session_state[f"flt2_{key}"] = []
+        st.session_state[f"flt3_{page}_{key}"] = []
 
 
-def top_filters(keys):
+def top_filters(page, keys):
     """Gambar filter yang diminta dalam satu baris di atas kartu."""
     opts = filter_options()
     labels = {
@@ -1182,10 +1182,10 @@ def top_filters(keys):
     with reset_col:
         st.button(
             "Atur ulang filter",
-            key="reset_filters_" + "_".join(keys),
+            key="reset_filters_" + page + "_" + "_".join(keys),
             use_container_width=True,
             on_click=reset_filter_state,
-            args=(keys, opts),
+            args=(page, keys),
         )
     cols = st.columns(len(keys))
     selected = {}
@@ -1222,7 +1222,7 @@ def top_filters(keys):
                 labels[key],
                 opts[key],
                 default=[],
-                key=f"flt2_{key}",
+                key=f"flt3_{page}_{key}",
                 placeholder=f"{all_labels[key]} ({len(opts[key])})",
                 help="Pilihan kosong berarti semua nilai dipakai. Pilih nilai untuk membatasi data.",
                 format_func=lambda value, key=key: format_option(key, value),
@@ -1311,7 +1311,7 @@ def dashboard_1():
         "Keterbukaan gaji, median gaji menurut pengalaman, dan selisih gaji jabatan dari median OEWS.",
         eyebrow="Dashboard 01 · Gaji",
     )
-    sel, opts = top_filters(["states", "work_types", "levels"])
+    sel, opts = top_filters("d1", ["states", "work_types", "levels"])
     f_state = frag_in("s.state_clean", sel["states"], opts["states"])
     f_wt = frag_in("jp.work_type", sel["work_types"], opts["work_types"])
     f_lvl = frag_in(
@@ -1581,7 +1581,7 @@ def dashboard_2():
         "Skill yang paling sering diminta dan jabatan dengan keterpaparan AI tertinggi.",
         eyebrow="Dashboard 02 · Skill & AI",
     )
-    sel, opts = top_filters(["work_types", "states"])
+    sel, opts = top_filters("d2", ["work_types", "states"])
     f_wt = frag_in("jp.work_type", sel["work_types"], opts["work_types"])
     f_state = frag_in("s.state_clean", sel["states"], opts["states"])
 
@@ -1845,7 +1845,7 @@ def dashboard_3():
         "Jumlah lowongan tidak menunjukkan jumlah kandidat.",
         eyebrow="Dashboard 03 · Rekrutmen",
     )
-    sel, opts = top_filters(["states", "weeks"])
+    sel, opts = top_filters("d3", ["states", "weeks"])
     f_state = frag_in("s.state_clean", sel["states"], opts["states"])
     f_week = frag_in(
         "DATE_TRUNC('week', d.full_date)::date::text",
@@ -2114,7 +2114,7 @@ def dashboard_4():
         "Perusahaan dengan lowongan terbanyak, rata-rata lamaran tertinggi, dan rata-rata menurut ukuran perusahaan.",
         eyebrow="Dashboard 04 · Perusahaan",
     )
-    sel, opts = top_filters(["states", "sizes"])
+    sel, opts = top_filters("d4", ["states", "sizes"])
     hide_agencies = st.toggle(
         "Sembunyikan agensi perekrut",
         value=False,
@@ -2420,7 +2420,7 @@ def dashboard_5():
         "Benefit yang dicantumkan, cara penulisannya, dan perbandingannya dengan akses pekerja NCS.",
         eyebrow="Dashboard 05 · Benefit",
     )
-    sel, opts = top_filters(["work_types", "benefits"])
+    sel, opts = top_filters("d5", ["work_types", "benefits"])
     f_wt = frag_in("jp.work_type", sel["work_types"], opts["work_types"])
     f_type = frag_in("b.benefit_type", sel["benefits"], opts["benefits"])
     from_part = """
