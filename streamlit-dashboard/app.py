@@ -21,6 +21,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
+import streamlit.components.v1 as components
+from pandas.errors import DatabaseError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -279,6 +281,16 @@ st.markdown(
         top: 12px;
         z-index: 40;
     }
+    /* Sticky tidak terasa bila hanya dipasang pada blok navigasi:
+       induk langsung blok itu (stLayoutWrapper) hanya setinggi
+       navigasi, jadi tidak ada ruang untuk menempel saat halaman
+       digulir. Pasang sticky pada pembungkus tata letaknya, yang
+       induknya adalah blok vertikal setinggi halaman. */
+    [data-testid="stLayoutWrapper"]:has(.topnav-logo) {
+        position: sticky;
+        top: 12px;
+        z-index: 40;
+    }
     [data-testid="stHorizontalBlock"]:has(.topnav-logo) > [data-testid="stColumn"]:first-child {
         display: flex !important; align-items: center !important;
     }
@@ -361,7 +373,7 @@ st.markdown(
     .kpi-core.kpi-accent { background: var(--mint); border-top-color: var(--accent); }
     .kpi-label {
         color: var(--ink-60); font-family: var(--font-mono); font-size: 13px;
-        font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em;
+        font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
         line-height: 1.45; min-height: 32px;
     }
     .kpi-value {
@@ -432,7 +444,7 @@ st.markdown(
     .section-head { margin: 38px 0 18px 0; }
     .section-kicker {
         color: var(--accent); font-family: var(--font-mono); font-size: 13px;
-        font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+        font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
     }
     .section-title {
         color: var(--ink); font-family: var(--font-display); font-size: 38px;
@@ -464,7 +476,7 @@ st.markdown(
     }
     .index-number { font-family: var(--font-display); font-size: 42px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
     .index-title { color: var(--ink); font-family: var(--font-display); font-size: 23px; font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; }
-    .index-desc { color: var(--ink-60); font-size: 15.5px; line-height: 1.5; margin-top: 5px; text-wrap: pretty; }
+    .index-desc { color: rgba(59, 31, 42, 0.85); font-size: 15.5px; font-weight: 500; line-height: 1.5; margin-top: 5px; text-wrap: pretty; }
     .index-metric { color: var(--ink); font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-align: right; white-space: nowrap; }
     .interaction-hint {
         display: inline-flex; align-items: center; gap: 8px;
@@ -507,7 +519,7 @@ st.markdown(
         font-size: 21px !important; font-weight: 600 !important;
         line-height: 1.2 !important; letter-spacing: -0.02em !important; margin: 0 !important;
     }
-    .info-card-body { color: var(--ink-75); font-size: 16px; margin-top: 8px; line-height: 1.62; text-wrap: pretty; }
+    .info-card-body { color: var(--ink-75); font-size: 16px; font-weight: 500; margin-top: 8px; line-height: 1.62; text-wrap: pretty; }
     .callout-core {
         padding: 22px 26px; display: flex; flex-direction: column;
         align-items: flex-start; gap: 7px;
@@ -515,7 +527,7 @@ st.markdown(
     }
     .callout-badge {
         flex-shrink: 0; color: #E8A7B8; font-family: var(--font-mono);
-        font-size: 13px; font-weight: 500; letter-spacing: 0.12em;
+        font-size: 13px; font-weight: 600; letter-spacing: 0.12em;
         line-height: 1.6; text-transform: uppercase;
     }
     .callout-text { color: rgba(255,255,255,0.84); font-size: 17px; line-height: 1.62; text-wrap: pretty; }
@@ -535,6 +547,7 @@ st.markdown(
         letter-spacing: -0.045em; margin: 10px 0 0 0; text-wrap: balance;
     }
     .page-header .page-subtitle { color: rgba(255,255,255,0.76); font-size: 17px; margin-top: 14px; line-height: 1.6; max-width: 74ch; text-wrap: pretty; }
+    .page-header .page-scope { color: #E8A7B8; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 18px; }
 
     :focus-visible { outline: 3px solid var(--blue) !important; outline-offset: 2px; }
     @media print {
@@ -611,7 +624,8 @@ st.markdown(
     h1, h2, h3 { color: var(--ink) !important; font-family: var(--font-display); text-wrap: balance; }
     [data-testid="stHeading"] h1, [data-testid="stHeading"] h2,
     [data-testid="stHeading"] h3 { color: var(--ink) !important; letter-spacing: -0.03em; }
-    [data-testid="stHeading"] h3 { font-size: 27px !important; font-weight: 600 !important; margin-top: 2rem !important; }
+    [data-testid="stHeading"] h2 { font-size: 30px !important; font-weight: 700 !important; margin-top: 2rem !important; }
+    [data-testid="stHeading"] h3 { font-size: 27px !important; font-weight: 700 !important; margin-top: 2rem !important; }
     [data-testid="stWidgetLabel"] p { color: var(--ink-75) !important; font-weight: 650; font-size: 14.5px; }
     [data-testid="stAlert"] { background: var(--card) !important; border: 1px solid var(--ink-12) !important; border-radius: var(--radius-shell) !important; }
     [data-testid="stAlert"] * { color: var(--ink) !important; }
@@ -631,7 +645,7 @@ st.markdown(
     [data-testid="stMultiSelect"] [data-tag] button { color: var(--ink-60) !important; }
     [data-testid="stMultiSelect"] [data-tag] button:hover { color: var(--ink) !important; }
     .filter-kicker { color: var(--ink); font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.025em; }
-    .filter-note { color: var(--ink-60); font-size: 14.5px; line-height: 1.45; margin-top: 2px; }
+    .filter-note { color: rgba(59, 31, 42, 0.85); font-size: 14.5px; font-weight: 500; line-height: 1.45; margin-top: 2px; }
     [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]) {
         height: auto !important; max-height: none !important; min-height: 48px; align-items: flex-start !important;
     }
@@ -658,8 +672,9 @@ st.markdown(
         [data-testid="stHorizontalBlock"]:has(.topnav-logo) {
             display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px; border-radius: var(--radius-shell) !important;
-            padding: 14px !important; margin-bottom: 20px !important; position: static;
+            padding: 14px !important; margin-bottom: 20px !important;
         }
+        [data-testid="stLayoutWrapper"]:has(.topnav-logo) { top: 8px; }
         [data-testid="stHorizontalBlock"]:has(.topnav-logo) > [data-testid="stColumn"] { width: auto !important; min-width: 0 !important; }
         [data-testid="stHorizontalBlock"]:has(.topnav-logo) > [data-testid="stColumn"]:first-child { grid-column: 1 / -1; min-height: 36px; }
         .topnav-logo { min-height: 36px; padding: 2px 4px 4px; }
@@ -755,7 +770,8 @@ def banner(title, subtitle, icon_name=None, eyebrow=None):
     )
     st.markdown(
         f'<div class="page-header">{eyebrow_html}<h1 class="page-title">{html.escape(str(title))}</h1>'
-        f'<div class="page-subtitle">{html.escape(str(subtitle))}</div></div>',
+        f'<div class="page-subtitle">{html.escape(str(subtitle))}</div>'
+        f'<div class="page-scope">Pasar kerja Amerika Serikat (USD)</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -919,6 +935,17 @@ def interaction_hint(text):
     )
 
 
+def scroll_to_detail():
+    """Gulir tampilan ke panel detail perusahaan sesudah dibuka."""
+    components.html(
+        """<script>
+        var el = window.parent.document.getElementById('detail-perusahaan');
+        if (el) { el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+        </script>""",
+        height=0,
+    )
+
+
 def chart_widget_key(key):
     """Kunci widget grafik saat ini, termasuk versi sesudah pilihan dibersihkan."""
     return f"{key}_{st.session_state.get(key + '_version', 0)}"
@@ -973,6 +1000,10 @@ def get_engine():
     return create_engine(
         DATABASE_URL,
         connect_args={"options": "-c search_path=dw_lowongan"},
+        # Koneksi yang menganggur dapat ditutup server (mis. Neon yang
+        # tidur): periksa dulu sebelum dipakai dan daur ulang tiap 30 menit.
+        pool_pre_ping=True,
+        pool_recycle=1800,
     )
 
 
@@ -993,13 +1024,20 @@ def run_query(sql, cache_version=CACHE_VERSION):
     try:
         with get_engine().connect() as conn:
             return pd.read_sql(text(sql), conn)
-    except SQLAlchemyError:
-        st.error(
-            "Dashboard tidak dapat terhubung ke PostgreSQL. "
-            "Nyalakan container database dengan `docker compose up -d`, "
-            "lalu periksa DATABASE_URL."
-        )
-        st.stop()
+    except (SQLAlchemyError, DatabaseError):
+        # Koneksi basi (mis. ditutup server saat menganggur): buang
+        # koneksi lama, lalu coba sekali lagi sebelum menyerah.
+        try:
+            get_engine().dispose()
+            with get_engine().connect() as conn:
+                return pd.read_sql(text(sql), conn)
+        except (SQLAlchemyError, DatabaseError):
+            st.error(
+                "Dashboard tidak dapat terhubung ke database. "
+                "Muat ulang halaman ini; bila masih gagal, coba lagi "
+                "beberapa saat."
+            )
+            st.stop()
 
 
 def fmt_id(value, decimals=0):
@@ -1155,10 +1193,35 @@ def filter_options():
     return opts
 
 
+# Filter bersama lintas halaman: Jenis pekerjaan dan State dipakai di
+# semua dashboard dan tetap berlaku saat pindah halaman, sesuai
+# masukan responden. Filter lain tetap terisolasi per halaman.
+GLOBAL_FILTER_KEYS = {"work_types", "states"}
+
+
+def global_filter_key(key):
+    """Kunci session state satu filter bersama lintas halaman."""
+    return f"flt_global_{key}"
+
+
+def filter_state_key(page, key):
+    """Kunci session state satu filter: bersama bila kuncinya global."""
+    if key in GLOBAL_FILTER_KEYS:
+        return global_filter_key(key)
+    return f"flt3_{page}_{key}"
+
+
 def reset_filter_state(page, keys):
-    """Kembalikan filter halaman ini ke kosong, yang berarti semua nilai aktif."""
+    """Kembalikan semua filter ke kosong, yang berarti semua nilai aktif.
+
+    Tombol "Atur ulang filter" membersihkan filter halaman ini dan
+    filter bersama (Jenis pekerjaan dan State), supaya tidak ada
+    pilihan lama yang diam-diam terbawa ke halaman lain.
+    """
     for key in keys:
-        st.session_state[f"flt3_{page}_{key}"] = []
+        st.session_state[filter_state_key(page, key)] = []
+    for key in GLOBAL_FILTER_KEYS:
+        st.session_state[global_filter_key(key)] = []
 
 
 def top_filters(page, keys):
@@ -1176,7 +1239,7 @@ def top_filters(page, keys):
     with heading_col:
         st.markdown(
             '<div class="filter-kicker">Filter</div>'
-            '<div class="filter-note">Filter hanya berlaku di dashboard ini. Pilihan kosong berarti semua nilai dipakai.</div>',
+            '<div class="filter-note">Jenis pekerjaan dan State dipakai bersama di semua dashboard dan tetap berlaku saat pindah halaman. Filter lain hanya berlaku di dashboard ini. Pilihan kosong berarti semua nilai dipakai.</div>',
             unsafe_allow_html=True,
         )
     with reset_col:
@@ -1218,24 +1281,83 @@ def top_filters(page, keys):
     }
     for col, key in zip(cols, keys):
         with col:
+            help_text = (
+                "Kosong berarti semua state. Kelompok transparansi gaji "
+                "dibaca dari dua kartu keterbukaan di bawah, bukan dari "
+                "filter ini."
+                if page == "d1" and key == "states"
+                else "Pilihan kosong berarti semua nilai dipakai. Pilih nilai untuk membatasi data."
+            )
             chosen = st.multiselect(
                 labels[key],
                 opts[key],
                 default=[],
-                key=f"flt3_{page}_{key}",
+                key=filter_state_key(page, key),
                 placeholder=f"{all_labels[key]} ({len(opts[key])})",
-                help="Pilihan kosong berarti semua nilai dipakai. Pilih nilai untuk membatasi data.",
+                help=help_text,
                 format_func=lambda value, key=key: format_option(key, value),
             )
             selected[key] = chosen if chosen else list(opts[key])
     summary = []
     for key in keys:
+        shared = ", bersama" if key in GLOBAL_FILTER_KEYS else ""
         if len(selected[key]) == len(opts[key]):
-            summary.append(f"{labels[key]} semua ({len(opts[key])})")
+            summary.append(f"{labels[key]} semua ({len(opts[key])}{shared})")
         else:
-            summary.append(f"{labels[key]} {len(selected[key])} dipilih")
+            summary.append(f"{labels[key]} {len(selected[key])} dipilih{shared}")
     st.caption("Filter aktif: " + ", ".join(summary) + ".")
     return selected, opts
+
+
+def job_title_options():
+    """200 jabatan dengan lowongan terbanyak, untuk pemilih jabatan."""
+    df = run_query(
+        "SELECT pt.title, COUNT(*) AS n "
+        "FROM fact_posting f "
+        "JOIN ext_posting_title pt ON pt.job_id = f.job_id "
+        "GROUP BY pt.title ORDER BY n DESC LIMIT 200"
+    )
+    return df["title"].tolist() if not df.empty else []
+
+
+def job_title_picker(page):
+    """Pemilih jabatan: cari berdasarkan teks, lalu pilih satu jabatan.
+
+    Mengembalikan nama jabatan yang dipilih, atau None bila
+    "Semua jabatan". Tidak ada kolom bidang/industri di warehouse,
+    jadi pengelompokan bidang memakai jabatan SOC pada grafik AIOE.
+    """
+    titles = job_title_options()
+    search = st.text_input(
+        "Cari jabatan",
+        value="",
+        key=f"{page}_job_search",
+        placeholder="Ketik sebagian nama jabatan, mis. Software Engineer",
+        help="Ketik untuk menyaring daftar jabatan, lalu pilih satu jabatan di bawah.",
+    )
+    query = (search or "").strip().lower()
+    if query:
+        matches = [t for t in titles if query in str(t).lower()][:50]
+    else:
+        matches = titles[:50]
+    chosen = st.selectbox(
+        "Jabatan",
+        options=["Semua jabatan"] + matches,
+        key=f"{page}_job_select",
+        help="Memfilter grafik dan tabel di halaman ini ke satu jabatan.",
+    )
+    if query and not matches:
+        st.caption("Tidak ada jabatan yang cocok dengan pencarian itu.")
+    return chosen if chosen != "Semua jabatan" else None
+
+
+def job_title_filter_sql(job):
+    """Potongan WHERE untuk satu jabatan; kosong bila semua jabatan.
+
+    Memakai alias pt (ext_posting_title); panggil hanya pada query
+    yang sudah menggabungkan tabel itu.
+    """
+    return f" AND pt.title = {sql_str(job)}" if job else ""
 
 
 # ---------------------------------------------------------------------------
@@ -1254,10 +1376,10 @@ def hbar(df, cat_col, val_col, value_title, decimals=0, color=None, height=None,
     d["label"] = d[val_col].map(lambda v: fmt_id(v, decimals))
     d["_full_category"] = d[cat_col].astype(str)
     d[cat_col] = d["_full_category"].map(
-        lambda value: value if len(value) <= 38 else value[:37].rstrip() + "…"
+        lambda value: value if len(value) <= 32 else value[:31].rstrip() + "…"
     )
     max_label = max((len(str(c)) for c in d[cat_col]), default=0)
-    left = min(220, max(80, max_label * 7 + 24))
+    left = min(190, max(70, max_label * 6 + 20))
     fig = go.Figure(
         go.Bar(
             x=d[val_col],
@@ -1280,6 +1402,9 @@ def hbar(df, cat_col, val_col, value_title, decimals=0, color=None, height=None,
         yaxis_title="",
         height=height or max(260, 30 * len(d) + 60),
         bargap=0.28,
+        # Jangan biarkan grafik merebut gestur sentuh: di HP, seret
+        # untuk menggulir halaman tidak boleh malah menggeser/zoom grafik.
+        dragmode=False,
     )
     # Ruang tambahan di kanan supaya label nilai di ujung batang
     # terpanjang tidak terpotong tepi grafik.
@@ -1292,7 +1417,7 @@ def hbar(df, cat_col, val_col, value_title, decimals=0, color=None, height=None,
     fig.update_yaxes(
         autorange="reversed",
         automargin=True,
-        tickfont=dict(size=13),
+        tickfont=dict(size=12),
     )
     return fig
 
@@ -1319,6 +1444,11 @@ def dashboard_1():
         sel["levels"],
         opts["levels"],
     )
+    # Pemilih jabatan (masukan responden): memfilter kartu, garis
+    # median, dan grafik OEWS ke satu jabatan. Level pengalaman sudah
+    # tersedia di filter atas; untuk lulusan baru pilih "Level awal".
+    job = job_title_picker("d1")
+    f_job = job_title_filter_sql(job)
 
     # Dua kartu angka keterbukaan gaji dari satu query berkelompok.
     kpi_sql = f"""
@@ -1331,8 +1461,9 @@ def dashboard_1():
         JOIN dim_job_profile jp ON jp.job_profile_key = f.job_profile_key
         JOIN ext_state_clean s ON s.state_raw = l.state
         JOIN ext_paylaw p ON p.state = s.state_clean
+        JOIN ext_posting_title pt ON pt.job_id = f.job_id
         WHERE s.state_clean <> ''
-        {f_state} {f_wt} {f_lvl}
+        {f_state} {f_wt} {f_lvl} {f_job}
         GROUP BY p.has_law
     """
     kpi_df = run_query(kpi_sql)
@@ -1360,6 +1491,11 @@ def dashboard_1():
     st.caption(
         "Perbandingan ini mencakup "
         f"{fmt_id(law_vals[1][1] + law_vals[0][1])} lowongan dengan state terpetakan."
+    )
+    st.caption(
+        "Filter State hanya membatasi lowongan yang dihitung. "
+        "Perbandingan transparansi dibaca dari dua kartu di atas, "
+        "bukan dari pilihan filter State."
     )
     v_law, n_law = law_vals[1]
     v_nolaw, _ = law_vals[0]
@@ -1393,8 +1529,9 @@ def dashboard_1():
         JOIN dim_job_profile jp ON jp.job_profile_key = f.job_profile_key
         JOIN dim_location l ON l.location_key = f.location_key
         LEFT JOIN ext_state_clean s ON s.state_raw = l.state
+        JOIN ext_posting_title pt ON pt.job_id = f.job_id
         WHERE f.salary_valid = 1
-        {f_state} {f_wt} {f_lvl}
+        {f_state} {f_wt} {f_lvl} {f_job}
         GROUP BY jp.experience_level
         ORDER BY CASE jp.experience_level
             WHEN 'Internship' THEN 1
@@ -1435,6 +1572,7 @@ def dashboard_1():
                     marker=dict(size=7),
                     text=[fmt_id(v) for v in df_line[col_name]],
                     textposition=text_position,
+                    textfont=dict(size=10),
                     customdata=df_line[["postings_bergaji_valid"]],
                     hovertemplate=(
                         "%{x}<br>" + name + ": USD %{y:,.0f}<br>"
@@ -1452,6 +1590,7 @@ def dashboard_1():
                         marker=dict(size=9, color=color, symbol="diamond"),
                         text=[fmt_id(v) for v in df_unspecified[col_name]],
                         textposition=text_position,
+                        textfont=dict(size=10),
                         customdata=df_unspecified[["postings_bergaji_valid"]],
                         hovertemplate=(
                             "%{x}<br>" + name + ": USD %{y:,.0f}<br>"
@@ -1461,11 +1600,12 @@ def dashboard_1():
                     )
                 )
         fig.update_layout(
-            margin=dict(l=80, r=30, t=42, b=115),
+            margin=dict(l=80, r=55, t=42, b=115),
             xaxis_title="",
             yaxis_title="Median gaji tahunan (USD)",
             legend=dict(orientation="h", x=0, xanchor="left", yanchor="bottom", y=1.02),
             height=420,
+            dragmode=False,
         )
         fig.update_xaxes(automargin=True, type="category")
         fig.update_yaxes(automargin=True, tickformat=",.0f")
@@ -1483,6 +1623,7 @@ def dashboard_1():
     oews_sql = f"""
         SELECT g.jabatan,
                g.postings_bergaji_valid,
+               g.median_nominal_usd,
                CASE WHEN g.median_gap_pct_vs_oews >= 0
                     THEN g.median_gap_pct_vs_oews END AS di_atas_median,
                CASE WHEN g.median_gap_pct_vs_oews < 0
@@ -1494,7 +1635,10 @@ def dashboard_1():
                        ORDER BY 100.0 * (((f.salary_min_annual_usd
                            + f.salary_max_annual_usd) / 2.0)
                            - o.a_median_usd) / o.a_median_usd
-                   ))::numeric, 1) AS median_gap_pct_vs_oews
+                   ))::numeric, 1) AS median_gap_pct_vs_oews,
+                   ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (
+                       ORDER BY o.a_median_usd
+                   ))::bigint AS median_nominal_usd
             FROM fact_posting f
             JOIN dim_location l ON l.location_key = f.location_key
             JOIN dim_job_profile jp ON jp.job_profile_key = f.job_profile_key
@@ -1505,7 +1649,7 @@ def dashboard_1():
                  AND o.soc_code = t.soc_code
             WHERE f.salary_valid = 1 AND s.state_clean <> ''
               AND pt.title NOT ILIKE '%Trainee%'
-            {f_state} {f_wt} {f_lvl}
+            {f_state} {f_wt} {f_lvl} {f_job}
             GROUP BY pt.title
             HAVING COUNT(*) >= {OEWS_MIN_POSTINGS}
         ) g
@@ -1524,34 +1668,53 @@ def dashboard_1():
             fig.add_trace(
                 go.Bar(
                     x=d[col_name],
-                    y=[name if len(str(name)) <= 18 else str(name)[:17] + "…" for name in d["jabatan"]],
+                    y=[name if len(str(name)) <= 16 else str(name)[:15] + "…" for name in d["jabatan"]],
                     orientation="h",
                     name=name,
                     marker_color=color,
                     text=[fmt_id(v, 1) for v in d[col_name]],
                     textposition="outside",
+                    textfont=dict(size=11, color="#3B1F2A"),
                     cliponaxis=False,
-                    customdata=d[["jabatan", "postings_bergaji_valid"]],
+                    customdata=d[["jabatan", "postings_bergaji_valid", "median_nominal_usd"]],
                     hovertemplate=(
                         "%{customdata[0]}<br>Selisih dari median OEWS: %{x:.1f}%<br>"
+                        "Median nominal OEWS: USD %{customdata[2]:,.0f} per tahun<br>"
                         "Lowongan dengan gaji valid: %{customdata[1]:,.0f}<extra></extra>"
                     ),
                 )
             )
         fig.update_layout(
             barmode="relative",
-            margin=dict(l=10, r=55, t=42, b=80),
+            margin=dict(l=140, r=55, t=42, b=80),
             xaxis_title="Selisih dari median OEWS (%)",
             yaxis_title="",
             legend=dict(orientation="h", x=0, xanchor="left", yanchor="bottom", y=1.01),
             height=max(400, 26 * len(df) + 80),
+            dragmode=False,
         )
-        fig.update_yaxes(autorange="reversed", automargin=True)
+        fig.update_yaxes(autorange="reversed", automargin=True, tickfont=dict(size=11))
         gap_min = min(df["di_bawah_median"].min(), 0)
         gap_max = max(df["di_atas_median"].max(), 0)
-        fig.update_xaxes(range=[gap_min - 9, gap_max + 7])
+        fig.update_xaxes(range=[gap_min - 14, gap_max + 8])
         fig.add_vline(x=0, line_color="rgba(26, 26, 46, 0.25)", line_width=1)
         st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False})
+        st.subheader("Median nominal OEWS per jabatan")
+        nominal_df = pd.DataFrame({
+            "Jabatan": df["jabatan"],
+            "Median nominal OEWS (USD/tahun)": [
+                fmt_id(v) if pd.notna(v) else "-"
+                for v in df["median_nominal_usd"]
+            ],
+            "Lowongan dengan gaji valid": [
+                fmt_id(v) for v in df["postings_bergaji_valid"]
+            ],
+            "Selisih dari median OEWS (%)": [
+                fmt_id(a if pd.notna(a) else b, 1)
+                for a, b in zip(df["di_atas_median"], df["di_bawah_median"])
+            ],
+        })
+        st.dataframe(nominal_df, width="stretch", hide_index=True, height=320)
     if not df.empty:
         st.caption(
             "OEWS memakai median Mei 2023; grafik mencakup "
@@ -1559,7 +1722,8 @@ def dashboard_1():
             "lowongan dengan gaji valid dan pemetaan SOC, minimal 30 per jabatan, tanpa Trainee. "
             "Selisih membandingkan titik tengah rentang gaji dengan median OEWS di state yang sama, "
             "yang mencakup semua senioritas dalam satu SOC, jadi selisih ini tidak membuktikan "
-            "gaji terlalu rendah."
+            "gaji terlalu rendah. Median nominal adalah nilai tengah median OEWS menurut state "
+            "untuk jabatan itu; tanda \"-\" berarti median nominal tidak tersedia."
         )
 
     methodology_note([
@@ -1568,6 +1732,9 @@ def dashboard_1():
         "OEWS memakai median tahunan Mei 2023 menurut state dan kode SOC. Selisih memakai titik tengah rentang gaji lowongan.",
         "Median OEWS mencakup semua senioritas dalam satu SOC. Selisih jabatan tidak membuktikan gaji terlalu rendah atau terlalu tinggi.",
         "Perbandingan state wajib dan tanpa kewajiban tidak disesuaikan menurut komposisi pekerjaan. Pada data penuh, selisih tetap terlihat di tiap jenis pekerjaan.",
+        "Jenis pekerjaan dan State dipakai bersama di semua dashboard; tombol Atur ulang filter membersihkan semua filter.",
+        "Pemilih jabatan memfilter halaman ini ke satu jabatan; kosong berarti semua jabatan. Median nominal OEWS adalah nilai tengah median OEWS menurut state untuk jabatan itu.",
+        "Istilah: state adalah negara bagian Amerika Serikat; median adalah nilai tengah; OEWS adalah survei upah BLS; SOC adalah kode standar jabatan Amerika Serikat.",
     ])
 
 
@@ -1581,9 +1748,19 @@ def dashboard_2():
         "Skill yang paling sering diminta dan jabatan dengan keterpaparan AI tertinggi.",
         eyebrow="Dashboard 02 · Skill & AI",
     )
-    sel, opts = top_filters("d2", ["work_types", "states"])
+    sel, opts = top_filters("d2", ["work_types", "states", "levels"])
     f_wt = frag_in("jp.work_type", sel["work_types"], opts["work_types"])
     f_state = frag_in("s.state_clean", sel["states"], opts["states"])
+    f_lvl = frag_in(
+        "COALESCE(jp.experience_level, 'Not specified')",
+        sel["levels"],
+        opts["levels"],
+    )
+    # Pemilih jabatan (masukan responden) dan filter level: untuk
+    # lulusan baru, pilih Level pengalaman "Level awal".
+    job = job_title_picker("d2")
+    f_job = job_title_filter_sql(job)
+    st.caption("Untuk lulusan baru, pilih Level pengalaman: Level awal.")
 
     fp_cte = f"""
         WITH fp AS (
@@ -1592,7 +1769,8 @@ def dashboard_2():
             JOIN dim_job_profile jp ON jp.job_profile_key = f.job_profile_key
             JOIN dim_location l ON l.location_key = f.location_key
             LEFT JOIN ext_state_clean s ON s.state_raw = l.state
-            WHERE 1 = 1 {f_wt} {f_state}
+            JOIN ext_posting_title pt ON pt.job_id = f.job_id
+            WHERE 1 = 1 {f_wt} {f_state} {f_lvl} {f_job}
         )
     """
     aioe_joins = f"""
@@ -1603,7 +1781,7 @@ def dashboard_2():
         JOIN dim_job_profile jp ON jp.job_profile_key = f.job_profile_key
         JOIN dim_location l ON l.location_key = f.location_key
         LEFT JOIN ext_state_clean s ON s.state_raw = l.state
-        WHERE 1 = 1 {f_wt} {f_state}
+        WHERE 1 = 1 {f_wt} {f_state} {f_lvl} {f_job}
     """
 
     skill_cov_sql = (
@@ -1743,7 +1921,7 @@ def dashboard_2():
                     LEFT JOIN ext_state_clean s ON s.state_raw = l.state
                     JOIN ext_posting_title pt ON pt.job_id = fs.job_id
                     JOIN dim_skill_nlp sk ON sk.skill_key = fs.skill_key
-                    WHERE sk.skill_name = {sql_str(skill)} {f_wt} {f_state}
+                    WHERE sk.skill_name = {sql_str(skill)} {f_wt} {f_state} {f_lvl} {f_job}
                     GROUP BY pt.title
                     ORDER BY n DESC
                     LIMIT 5
@@ -1767,9 +1945,10 @@ def dashboard_2():
                         ON jp.job_profile_key = f.job_profile_key
                     JOIN dim_location l ON l.location_key = f.location_key
                     LEFT JOIN ext_state_clean s ON s.state_raw = l.state
+                    JOIN ext_posting_title pt ON pt.job_id = fs.job_id
                     JOIN dim_skill_nlp sk ON sk.skill_key = fs.skill_key
                     WHERE sk.skill_name = {sql_str(skill)}
-                        AND s.state_clean <> '' {f_wt} {f_state}
+                        AND s.state_clean <> '' {f_wt} {f_state} {f_lvl} {f_job}
                     GROUP BY s.state_clean
                     ORDER BY n DESC
                     LIMIT 5
@@ -1832,6 +2011,9 @@ def dashboard_2():
         "Grafik 20 skill menghitung lowongan yang menyebut tiap skill. Satu lowongan dapat masuk ke beberapa skill.",
         "AIOE memetakan judul lowongan ke jabatan SOC. Hanya lowongan yang judulnya terpetakan masuk penyebut persentase keterpaparan AI.",
         "Skor AIOE terstandar dengan rata-rata sekitar 0. Skor ini mengukur keterpaparan tugas terhadap AI dan bukan peluang pekerjaan hilang.",
+        "Jenis pekerjaan dan State dipakai bersama di semua dashboard; tombol Atur ulang filter membersihkan semua filter.",
+        "Pemilih jabatan memfilter halaman ini ke satu jabatan; kosong berarti semua jabatan. Filter Level pengalaman mencakup Level awal untuk lulusan baru.",
+        "Istilah: AIOE adalah skor keterpaparan jabatan terhadap AI; 0 berarti rata-rata seluruh jabatan, bukan peluang pekerjaan hilang; SOC adalah kode standar jabatan Amerika Serikat.",
     ])
 
 
@@ -1947,6 +2129,7 @@ def dashboard_3():
                 xaxis_title="Minggu lowongan tayang",
                 yaxis_title="Lowongan",
                 height=380,
+                dragmode=False,
             )
             fig.update_xaxes(automargin=True, type="category")
             fig.update_yaxes(
@@ -2101,6 +2284,8 @@ def dashboard_3():
         "Grafik state menghitung jumlah lowongan. Angka ini tidak menunjukkan jumlah kandidat atau persaingan kandidat.",
         "Data pengangguran LAUS Maret–April 2024 adalah konteks umum menurut state. Data ini tidak menunjukkan kandidat yang sesuai jabatan.",
         "Rata-rata lamaran hanya memakai lowongan dengan jumlah lamaran terisi. Cakupannya tertulis di bawah tabel.",
+        "Filter State dipakai bersama di semua dashboard; tombol Atur ulang filter membersihkan semua filter.",
+        "Istilah: state adalah negara bagian Amerika Serikat; LAUS adalah data pengangguran menurut state dari BLS.",
     ])
 
 
@@ -2115,6 +2300,10 @@ def dashboard_4():
         eyebrow="Dashboard 04 · Perusahaan",
     )
     sel, opts = top_filters("d4", ["states", "sizes"])
+    if st.session_state.pop("d4_reset_select", False):
+        # Pemilih perusahaan direset sesudah panel detail ditutup;
+        # harus sebelum widget pemilih digambar pada run ini.
+        st.session_state["d4_company_select"] = ""
     hide_agencies = st.toggle(
         "Sembunyikan agensi perekrut",
         value=False,
@@ -2147,8 +2336,8 @@ def dashboard_4():
     top_postings_label_map = {}
     top_applies_label_map = {}
     interaction_hint(
-        "Klik salah satu batang perusahaan. Detail perusahaan akan muncul "
-        "di bawah grafik."
+        "Klik salah satu batang perusahaan, atau pilih dari daftar di bawah "
+        "grafik. Detail perusahaan akan muncul di bawah grafik."
     )
     col1, col2 = st.columns(2)
     with col1:
@@ -2244,6 +2433,7 @@ def dashboard_4():
         # Perusahaan yang dipilih tidak lagi ada di kedua Top 10
         # sesudah filter di atas berubah: tutup panel detailnya.
         st.session_state.pop("d4_company", None)
+        st.session_state["d4_company_select"] = ""
         clear_chart_selection("d4_top_postings")
         clear_chart_selection("d4_top_applies")
         st.session_state["d4_last_sel1"] = None
@@ -2252,12 +2442,16 @@ def dashboard_4():
     if sel1 and sel1 != company:
         st.session_state["d4_company"] = sel1
         st.session_state["d4_last_sel1"] = sel1
+        st.session_state["d4_company_select"] = ""
+        st.session_state["d4_scroll_to_detail"] = True
         clear_chart_selection("d4_top_applies")
         st.session_state["d4_last_sel2"] = None
         st.rerun()
     if sel2 and sel2 != company:
         st.session_state["d4_company"] = sel2
         st.session_state["d4_last_sel2"] = sel2
+        st.session_state["d4_company_select"] = ""
+        st.session_state["d4_scroll_to_detail"] = True
         clear_chart_selection("d4_top_postings")
         st.session_state["d4_last_sel1"] = None
         st.rerun()
@@ -2266,6 +2460,7 @@ def dashboard_4():
         # punya pilihan, jadi panel detail ditutup supaya tidak
         # memenuhi halaman.
         st.session_state.pop("d4_company", None)
+        st.session_state["d4_company_select"] = ""
         clear_chart_selection("d4_top_postings")
         clear_chart_selection("d4_top_applies")
         st.session_state["d4_last_sel1"] = None
@@ -2275,10 +2470,34 @@ def dashboard_4():
     st.session_state["d4_last_sel2"] = sel2
     company = st.session_state.get("d4_company")
 
+    # Alternatif klik batang: pemilih perusahaan dari 20 perusahaan
+    # teratas pada filter aktif.
+    company_options = sorted(top_postings_companies | top_applies_companies)
+    picked = st.selectbox(
+        "Pilih perusahaan dari daftar",
+        options=[""] + company_options,
+        index=0,
+        key="d4_company_select",
+        help="Alternatif klik batang: pilih salah satu dari 20 perusahaan teratas pada filter aktif.",
+    )
+    if picked and picked != company:
+        st.session_state["d4_company"] = picked
+        st.session_state["d4_scroll_to_detail"] = True
+        clear_chart_selection("d4_top_postings")
+        clear_chart_selection("d4_top_applies")
+        st.session_state["d4_last_sel1"] = None
+        st.session_state["d4_last_sel2"] = None
+        st.rerun()
+    company = st.session_state.get("d4_company")
+
     if company:
+        st.markdown('<div id="detail-perusahaan"></div>', unsafe_allow_html=True)
+        if st.session_state.pop("d4_scroll_to_detail", False):
+            scroll_to_detail()
         df_c = run_query(
             f"""
             SELECT c.name, c.company_size,
+                   MAX(c.description) AS description,
                    COUNT(*) AS postings,
                    ROUND(AVG(f.applies_count), 1) AS avg_applies,
                    ROUND(AVG(f.views_count), 1) AS avg_views,
@@ -2299,6 +2518,19 @@ def dashboard_4():
                 "Kode ukuran perusahaan " + fmt_id(r["company_size"])
                 + " dari skala ordinal 1 sampai 7. Angka berikut mengikuti filter aktif.",
             )
+            # Label keterangan perusahaan (masukan responden): isi
+            # deskripsi berasal dari data warehouse, bukan karangan.
+            desc = str(r["description"]).strip() if pd.notna(r["description"]) else ""
+            st.markdown("**Deskripsi perusahaan**")
+            if desc:
+                if len(desc) > 800:
+                    st.markdown(html.escape(desc[:800].rstrip()) + "…")
+                    with st.expander("Baca deskripsi lengkap"):
+                        st.markdown(html.escape(desc))
+                else:
+                    st.markdown(html.escape(desc))
+            else:
+                st.caption("Tidak ada deskripsi perusahaan di data.")
             kpi_grid(
                 [
                     ("Lowongan", fmt_id(r["postings"])),
@@ -2332,6 +2564,7 @@ def dashboard_4():
                 )
         if st.button("Tutup detail perusahaan", key="d4_close_company"):
             st.session_state.pop("d4_company", None)
+            st.session_state["d4_reset_select"] = True
             clear_chart_selection("d4_top_postings")
             clear_chart_selection("d4_top_applies")
             st.rerun()
@@ -2384,6 +2617,7 @@ def dashboard_4():
             yaxis_title="Rata-rata",
             legend=dict(orientation="h", yanchor="bottom", y=1.02),
             height=420,
+            dragmode=False,
         )
         fig.update_xaxes(automargin=True, type="category")
         fig.update_yaxes(automargin=True, tickformat=",.0f")
@@ -2407,6 +2641,10 @@ def dashboard_4():
         "Kode ukuran perusahaan bersifat ordinal 1 sampai 7. Rentang jumlah karyawan tidak ditampilkan sampai pemetaannya terkonfirmasi.",
         "Angka 18,8% memakai seluruh lowongan sebagai penyebut. Angka 18,3% pada grafik ukuran hanya memakai lowongan yang kode ukuran perusahaannya terisi.",
         "Peringkat perusahaan dikelompokkan menurut nama yang tampil. Nama yang sama dapat berasal dari lebih dari satu baris perusahaan di data.",
+        "Detail perusahaan dapat dibuka dengan mengklik batang atau memilih dari daftar perusahaan di bawah grafik.",
+        "Filter State dipakai bersama di semua dashboard; tombol Atur ulang filter membersihkan semua filter.",
+        "Deskripsi perusahaan di panel detail berasal dari data warehouse; bila kosong, tertulis tidak ada deskripsi di data.",
+        "Istilah: state adalah negara bagian Amerika Serikat; kode ukuran perusahaan adalah urutan 1 (terkecil) sampai 7 (terbesar), dan rentang jumlah karyawan belum terkonfirmasi.",
     ])
 
 
@@ -2497,7 +2735,12 @@ def dashboard_5():
     top_benefit_postings = (
         int(df_top_benefit.iloc[0, 1]) if not df_top_benefit.empty else 0
     )
-    written_pct = max(0.0, 100.0 - inferred_pct)
+    # Bila filter menghasilkan 0 penawaran benefit, df_origin kosong dan
+    # inferred_pct tetap 0,0 sehingga "Benefit tertulis" sempat tampil
+    # 100,0% dari pembilang nol. Tampilkan strip, bukan persentase.
+    offers_total = int(df_origin["offers"].sum()) if not df_origin.empty else 0
+    written_pct = max(0.0, 100.0 - inferred_pct) if offers_total else None
+    written_value = fmt_id(written_pct, 1) + "%" if written_pct is not None else "-"
     kpi_grid(
         [
             {
@@ -2508,7 +2751,7 @@ def dashboard_5():
             },
             {
                 "label": "Benefit tertulis",
-                "value": fmt_id(written_pct, 1) + "%",
+                "value": written_value,
                 "sub": "dari penawaran benefit pada filter aktif",
             },
             {
@@ -2524,7 +2767,7 @@ def dashboard_5():
         ],
         cols=4,
     )
-    if total > 0:
+    if total > 0 and offers_total > 0:
         origin_text = (
             f"<strong>{fmt_id(inferred_pct, 1)}%</strong> penawaran benefit "
             "dikenali dari teks tanpa ditulis sebagai benefit"
@@ -2616,6 +2859,7 @@ def dashboard_5():
                 yaxis_range=[0, 100],
                 legend=dict(orientation="h", yanchor="bottom", y=1.02),
                 height=400,
+                dragmode=False,
             )
             fig.update_xaxes(automargin=True, type="category")
             fig.update_yaxes(automargin=True, tickformat=",.0f")
@@ -2652,6 +2896,7 @@ def dashboard_5():
                 yaxis_title="",
                 legend=dict(orientation="h", yanchor="bottom", y=1.02),
                 height=400,
+                dragmode=False,
             )
             fig.update_xaxes(automargin=True)
             fig.update_yaxes(automargin=True)
@@ -2671,6 +2916,8 @@ def dashboard_5():
         "Persentase tertulis dan tersirat memakai penawaran benefit sebagai penyebut. Benefit tertulis dinyatakan jelas, sedangkan benefit tersirat dikenali dari teks.",
         "NCS Maret 2024 mengukur akses pekerja. Data KarirKu mengukur lowongan yang mencantumkan benefit, jadi populasi dan metodenya berbeda.",
         "Pada ext_benefit_map, 401(k) dan Pension plan sama-sama dipetakan ke retirement (75,0%). Medical insurance dipetakan ke medical_care (75,0%), dan hanya 3 dari 12 tipe punya nilai akses pekerja sipil NCS.",
+        "Filter Jenis pekerjaan dipakai bersama di semua dashboard; tombol Atur ulang filter membersihkan semua filter.",
+        "Istilah: NCS adalah survei benefit pekerja dari BLS; 401(k) adalah program tabungan pensiun dari perusahaan di Amerika Serikat.",
     ])
 
 
@@ -2700,7 +2947,7 @@ def overview_page():
     section_head(
         "Indeks dashboard",
         "Pilih dashboard",
-        "Tiap dashboard punya filter sendiri.",
+        "Tiap dashboard punya filter sendiri. Jenis pekerjaan dan State dipakai bersama.",
     )
     index_items = [
         ("01", "Gaji", "Keterbukaan gaji dan perbandingannya dengan median pasar.", f"{fmt_id(metrics['salary_law_pct'], 1)}% dan {fmt_id(metrics['salary_no_law_pct'], 1)}% mencantumkan gaji", "Perbandingan Gaji Pasar", "#9B3B54"),
