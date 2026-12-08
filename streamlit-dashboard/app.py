@@ -982,7 +982,16 @@ def chart_selection(fig, key):
     points = (event or {}).get("selection", {}).get("points", []) or []
     if not points:
         return None
-    return points[0].get("y")
+    point = points[0]
+    # hbar menyimpan nama kategori utuh di customdata; pakai itu supaya
+    # klik batang perusahaan/skill dengan nama panjang tidak mengembalikan
+    # label yang terpotong (label potong tidak cocok dengan nama di data).
+    # Grafik yang menimpa customdata dengan angka (mis. tooltip D3) tetap
+    # memakai label sumbu y.
+    custom = point.get("customdata")
+    if isinstance(custom, (list, tuple)) and custom and isinstance(custom[0], str):
+        return custom[0]
+    return point.get("y")
 
 
 # ---------------------------------------------------------------------------
@@ -1222,6 +1231,26 @@ def reset_filter_state(page, keys):
         st.session_state[filter_state_key(page, key)] = []
     for key in GLOBAL_FILTER_KEYS:
         st.session_state[global_filter_key(key)] = []
+    # Pemilih jabatan juga filter: bersihkan supaya tidak diam-diam
+    # bertahan sesudah reset (sebelumnya pilihan jabatan tetap aktif
+    # walau ringkasan filter menyatakan semua).
+    st.session_state.pop(f"{page}_job_search", None)
+    st.session_state[f"{page}_job_select"] = "Semua jabatan"
+    if page == "d2":
+        st.session_state["d2_skill_group"] = "Semua"
+        clear_chart_selection("d2_top_skills")
+    if page == "d3":
+        st.session_state.pop("d3_state_click", None)
+        st.session_state["d3_last_sel"] = None
+        clear_chart_selection("d3_tightness")
+    if page == "d4":
+        st.session_state.pop("d4_company", None)
+        st.session_state["d4_company_select"] = ""
+        st.session_state.pop("d4_scroll_to_detail", None)
+        st.session_state["d4_last_sel1"] = None
+        st.session_state["d4_last_sel2"] = None
+        clear_chart_selection("d4_top_postings")
+        clear_chart_selection("d4_top_applies")
 
 
 def top_filters(page, keys):
@@ -1364,6 +1393,30 @@ def job_title_filter_sql(job):
 # Komponen grafik
 # ---------------------------------------------------------------------------
 
+def short_labels(values, max_len=32):
+    """Potong label kategori, tapi jaga tiap label tetap unik.
+
+    Pemotongan buta bisa membuat dua kategori berbeda tampil dengan
+    label yang sama (mis. "Human Resources Generalist" dan "Human
+    Resources Manager" sama-sama menjadi "Human Resources…"), sehingga
+    Plotly menggambar keduanya pada satu baris. Label yang bertabrakan
+    dipakai utuh supaya tidak ada dua kategori berbagi satu baris.
+    """
+    strs = [str(v) for v in values]
+    short = [
+        s if len(s) <= max_len else s[: max_len - 1].rstrip() + "…"
+        for s in strs
+    ]
+    seen = {}
+    for i, label in enumerate(short):
+        seen.setdefault(label, []).append(i)
+    for label, idxs in seen.items():
+        if len(idxs) > 1:
+            for i in idxs:
+                short[i] = strs[i]
+    return short
+
+
 def hbar(df, cat_col, val_col, value_title, decimals=0, color=None, height=None, wrap_labels=False):
     """Batang horizontal satu seri, nilai terbesar di atas.
 
@@ -1375,9 +1428,7 @@ def hbar(df, cat_col, val_col, value_title, decimals=0, color=None, height=None,
     d = df.copy()
     d["label"] = d[val_col].map(lambda v: fmt_id(v, decimals))
     d["_full_category"] = d[cat_col].astype(str)
-    d[cat_col] = d["_full_category"].map(
-        lambda value: value if len(value) <= 32 else value[:31].rstrip() + "…"
-    )
+    d[cat_col] = short_labels(d["_full_category"], 32)
     max_label = max((len(str(c)) for c in d[cat_col]), default=0)
     left = min(190, max(70, max_label * 6 + 20))
     fig = go.Figure(
@@ -1600,7 +1651,10 @@ def dashboard_1():
                     )
                 )
         fig.update_layout(
-            margin=dict(l=80, r=55, t=42, b=115),
+            # Margin kiri dilebarkan supaya judul sumbu-y tidak terpotong
+            # di layar sempit; margin atas memberi ruang bagi label nilai
+            # tertinggi yang duduk di atas titik.
+            margin=dict(l=104, r=55, t=56, b=115),
             xaxis_title="",
             yaxis_title="Median gaji tahunan (USD)",
             legend=dict(orientation="h", x=0, xanchor="left", yanchor="bottom", y=1.02),
@@ -1608,7 +1662,10 @@ def dashboard_1():
             dragmode=False,
         )
         fig.update_xaxes(automargin=True, type="category")
-        fig.update_yaxes(automargin=True, tickformat=",.0f")
+        # Ruang kepala 15% supaya label nilai di atas titik tertinggi
+        # tidak terpotong tepi atas gambar.
+        _ymax = float(max(df["median_max_usd"].max(), df["median_min_usd"].max()))
+        fig.update_yaxes(automargin=True, tickformat=",.0f", range=[0, _ymax * 1.15])
         st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False})
         st.caption(
             "Median dihitung dari "
@@ -1659,6 +1716,13 @@ def dashboard_1():
     if df.empty:
         empty_note()
     else:
+        # Label dihitung dari SEMUA jabatan dulu supaya dua jabatan
+        # yang berawalan sama (mis. "Human Resources Generalist" dan
+        # "Human Resources Manager") tidak berbagi satu baris.
+        oews_label = dict(zip(df["jabatan"], short_labels(df["jabatan"], 30)))
+        oews_left = min(
+            260, max(150, max(len(v) for v in oews_label.values()) * 6 + 20)
+        )
         fig = go.Figure()
         for col_name, name, color in [
             ("di_atas_median", "Di atas median", ACCENT),
@@ -1668,7 +1732,7 @@ def dashboard_1():
             fig.add_trace(
                 go.Bar(
                     x=d[col_name],
-                    y=[name if len(str(name)) <= 16 else str(name)[:15] + "…" for name in d["jabatan"]],
+                    y=[oews_label[jabatan] for jabatan in d["jabatan"]],
                     orientation="h",
                     name=name,
                     marker_color=color,
@@ -1686,7 +1750,7 @@ def dashboard_1():
             )
         fig.update_layout(
             barmode="relative",
-            margin=dict(l=140, r=55, t=42, b=80),
+            margin=dict(l=oews_left, r=55, t=42, b=80),
             xaxis_title="Selisih dari median OEWS (%)",
             yaxis_title="",
             legend=dict(orientation="h", x=0, xanchor="left", yanchor="bottom", y=1.01),
@@ -1696,7 +1760,12 @@ def dashboard_1():
         fig.update_yaxes(autorange="reversed", automargin=True, tickfont=dict(size=11))
         gap_min = min(df["di_bawah_median"].min(), 0)
         gap_max = max(df["di_atas_median"].max(), 0)
-        fig.update_xaxes(range=[gap_min - 14, gap_max + 8])
+        # Ruang kiri 40 satuan supaya label nilai di luar batang negatif
+        # yang panjang tidak meluber ke kolom nama jabatan (di HP label
+        # "-30,4" sempat menempel pada "Operations Manager").
+        # Judul sumbu-x dibuat 11 pt supaya tidak terpotong 3 px di tepi
+        # kanan pada layar sempit (judul 219 px, ruang tersedia 214 px).
+        fig.update_xaxes(range=[gap_min - 40, gap_max + 8], title_font=dict(size=11))
         fig.add_vline(x=0, line_color="rgba(26, 26, 46, 0.25)", line_width=1)
         st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False})
         st.subheader("Median nominal OEWS per jabatan")
@@ -1993,7 +2062,9 @@ def dashboard_2():
             y=1.04,
             xref="x",
             yref="paper",
-            text="0 = rata-rata seluruh jabatan",
+            # Teks dipendekkan supaya tidak terpotong di layar sempit;
+            # kalimat lengkapnya sudah ada di caption bawah grafik.
+            text="0 = rata-rata",
             showarrow=False,
             xanchor="left",
             font=dict(color=CORAL, size=13),
@@ -2125,7 +2196,9 @@ def dashboard_3():
                 )
             )
             fig.update_layout(
-                margin=dict(l=80, r=30, t=30, b=80),
+                # Margin bawah dilebarkan: di layar sempit label minggu
+                # miring dan judul sumbu-x sempat terpotong tepi bawah.
+                margin=dict(l=80, r=30, t=30, b=120),
                 xaxis_title="Minggu lowongan tayang",
                 yaxis_title="Lowongan",
                 height=380,
@@ -2363,10 +2436,18 @@ def dashboard_4():
                 hbar(df, "company_label", "postings", "Lowongan", height=400),
                 "d4_top_postings",
             )
-            top_postings_label_map = {
-                (label if len(label) <= 38 else label[:37].rstrip() + "…"): company
-                for label, company in zip(df["company_label"], df["company"])
-            }
+            # Kunci peta memakai label pendek yang tampil di grafik
+            # DAN label utuhnya, karena klik batang bisa mengembalikan
+            # keduanya. Label pendek dihitung dengan short_labels yang
+            # sama seperti di hbar supaya pasti cocok.
+            top_postings_label_map = {}
+            for _short, _full, company in zip(
+                short_labels(df["company_label"], 32),
+                df["company_label"],
+                df["company"],
+            ):
+                top_postings_label_map[_short] = company
+                top_postings_label_map[_full] = company
             if sel1:
                 sel1 = top_postings_label_map.get(sel1, sel1.removesuffix(" (agensi)"))
             top_postings_companies = set(df["company"])
@@ -2408,10 +2489,14 @@ def dashboard_4():
                 ),
             )
             sel2 = chart_selection(fig_applies, "d4_top_applies")
-            top_applies_label_map = {
-                (label if len(label) <= 38 else label[:37].rstrip() + "…"): company
-                for label, company in zip(df["company_label"], df["company"])
-            }
+            top_applies_label_map = {}
+            for _short, _full, company in zip(
+                short_labels(df["company_label"], 32),
+                df["company_label"],
+                df["company"],
+            ):
+                top_applies_label_map[_short] = company
+                top_applies_label_map[_full] = company
             if sel2:
                 sel2 = top_applies_label_map.get(sel2, sel2.removesuffix(" (agensi)"))
             top_applies_companies = set(df["company"])
@@ -2853,7 +2938,9 @@ def dashboard_5():
                 )
             fig.update_layout(
                 barmode="group",
-                margin=dict(l=70, r=30, t=30, b=80),
+                # Margin bawah dilebarkan: di layar sempit label tipe
+                # benefit miring dan judul sumbu-x sempat terpotong.
+                margin=dict(l=70, r=30, t=30, b=120),
                 xaxis_title="Tipe benefit",
                 yaxis_title="Persen (%)",
                 yaxis_range=[0, 100],
@@ -3068,5 +3155,18 @@ for col, page in zip(nav_cols[1:], PAGES.keys()):
             use_container_width=True,
         ):
             go_to(page)
+# Pindah halaman lewat navigasi harus kembali ke atas halaman:
+# Streamlit mempertahankan posisi gulir saat rerun, jadi tanpa ini
+# halaman baru bisa terbuka di tengah (judulnya tertutup nav sticky).
+if st.session_state.get("_last_page") not in (None, current):
+    # Konten aplikasi digulir di dalam [data-testid="stMain"], bukan
+    # window, jadi window.scrollTo tidak berpengaruh; atur scrollTop
+    # wadahnya langsung.
+    components.html(
+        "<script>var m = window.parent.document.querySelector("
+        "'[data-testid=\"stMain\"]'); if (m) { m.scrollTop = 0; }</script>",
+        height=0,
+    )
+st.session_state["_last_page"] = current
 PAGES.get(current, overview_page)()
 page_footer()
